@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <script type="module" src="js/sseEthUsdcPrice.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.0.6/css/pico.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.0.6/css/pico.colors.min.css">
+  <title>Coinbase CEX · Advanced Trade API (coinbase-api SDK): ETH-USDC Price</title>
+  <style>
+    #price { font-size: 2.25rem; font-weight: 700; font-variant-numeric: tabular-nums; margin: 0; }
+    #price[data-direction="up"] { color: var(--pico-color-jade-450); }
+    #price[data-direction="down"] { color: var(--pico-color-red-450); }
+    #messages { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body class="pico-background-azure-850">
+<hgroup>
+  <header class="container-fluid pico-background-azure-550">
+    <nav>
+      <ul>
+        <li>Coinbase (CEX) · Advanced Trade REST API · coinbase-api SDK</li>
+      </ul>
+      <ul>
+        <li><a href="http://127.0.0.1:3000/coinbase/sse/eth-usdc-price/" target="_blank">Event Source:
+          http://127.0.0.1:3000/coinbase/sse/eth-usdc-price/</a></li>
+      </ul>
+    </nav>
+    <hr />
+  </header>
+</hgroup>
+<main class="container">
+  <h4>Coinbase CEX · Advanced Trade API (coinbase-api SDK): ETH-USDC Price</h4>
+  <p>Off-chain price from the Coinbase centralized exchange (CEX), polled every 5&nbsp;s from the Advanced Trade REST API
+    (<code>GET /api/v3/brokerage/market/products/ETH-USDC</code>) with the <code>coinbase-api</code> SDK's
+    <code>CBAdvancedTradeClient.getPublicProduct()</code>, streamed by Nest.js Server Sent Events (RxJS) to an EventSource client.</p>
+
+  <div class="grid">
+    <div>
+      <article>
+        <strong>Emitted Events - Coinbase CEX ETH-USDC Price Changes</strong>
+        <p>
+          <ins id="connection-status"></ins>
+        </p>
+        <progress id="progress-bar"></progress>
+        <article id="messages"></article>
+      </article>
+      <button id="close-connection-button">Close Stream</button>
+    </div>
+    <div>
+      <article>
+        <strong>ETH / USDC · Coinbase CEX last trade</strong>
+        <p id="price">—</p>
+        <small><span id="change"></span> · Updated <span id="updated">—</span></small>
+      </article>
+    </div>
+  </div>
+</main>
+<footer class="container-fluid">
+  <hr />
+  <article>Server Sent Events Demo</article>
+</footer>
+</body>
+</html>
