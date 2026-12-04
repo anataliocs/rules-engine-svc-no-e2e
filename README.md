@@ -19,7 +19,7 @@ node (`wss://ethereum-rpc.publicnode.com`).
 ## Quick start
 
 Requires Node.js ≥ 22.22 and pnpm 12 (pinned by `packageManager` in
-`package.json`). Docker is needed only for the e2e tests.
+`package.json`).
 
 ```shell
 pnpm install
@@ -329,14 +329,14 @@ Set in the environment, or in `.env.dev.local` / `.env` (both gitignored).
 | `COINBASE_PRODUCT_ID` | `ETH-USDC` | Price feed product |
 | `COINBASE_CANDLE_PRODUCT_ID` | `ETH-USD` | Candle feed product |
 | `COINBASE_CANDLE_GRANULARITY` | `60` | Candle width in seconds: `60`, `300`, `900`, `3600`, `21600` or `86400`. Any other value stops the app at startup |
-| `COINBASE_API_BASE_URL` | `https://api.coinbase.com` | Advanced Trade API URL (the e2e tests point it at WireMock) |
-| `COINBASE_EXCHANGE_API_BASE_URL` | `https://api.exchange.coinbase.com` | Exchange API URL (the e2e tests point it at WireMock) |
+| `COINBASE_API_BASE_URL` | `https://api.coinbase.com` | Advanced Trade API URL |
+| `COINBASE_EXCHANGE_API_BASE_URL` | `https://api.exchange.coinbase.com` | Exchange API URL |
 | `COINBASE_API_KEY` / `COINBASE_API_SECRET` | unset | Optional CDP API key. Only authenticated Advanced Trade endpoints need it, and the current feeds don't use them |
-| `ETHERS_WS_RPC_URL` | `wss://ethereum-rpc.publicnode.com` | Ethereum mainnet WebSocket JSON-RPC URL (`ws://`/`wss://`). It may embed a provider key; only its host is logged. The e2e tests point it at anvil |
+| `ETHERS_WS_RPC_URL` | `wss://ethereum-rpc.publicnode.com` | Ethereum mainnet WebSocket JSON-RPC URL (`ws://`/`wss://`). It may embed a provider key; only its host is logged. |
 | `ETHERS_PAIR_ADDRESS` | `0xB4e16d0168e52d35CaCD2c6185b44281Ec28C9Dc` | Uniswap V2 pair to watch. It must hold USDC (token0) and WETH (token1), or the app stops at startup |
-| `ETHERS_HTTP_RPC_URL` | (unset) | Optional HTTP JSON-RPC URL on the same chain. When set, reads (`eth_call`, `eth_blockNumber`, `eth_gasPrice`) go over HTTP: one request per call, a 10 s timeout, the chain id checked at boot. Subscriptions stay on the WebSocket. Only its host is logged. The chaos e2e tests point it at WireMock |
+| `ETHERS_HTTP_RPC_URL` | (unset) | Optional HTTP JSON-RPC URL on the same chain. When set, reads (`eth_call`, `eth_blockNumber`, `eth_gasPrice`) go over HTTP: one request per call, a 10 s timeout, the chain id checked at boot. Subscriptions stay on the WebSocket. Only its host is logged. |
 | `ETHERS_V3_POOL_ADDRESS` | `0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640` | Uniswap V3 pool to watch (default: USDC/WETH 0.05%). It must hold USDC (token0) and WETH (token1), or the app stops at startup. Its fee tier and tick spacing are read from the pool |
-| `ETHERS_V4_POOL_MANAGER_ADDRESS` | `0x000000000004444c5dc75cB358380D2e3dE08A90` | Uniswap V4 singleton `PoolManager` whose events are watched. The e2e tests point it at a mock |
+| `ETHERS_V4_POOL_MANAGER_ADDRESS` | `0x000000000004444c5dc75cB358380D2e3dE08A90` | Uniswap V4 singleton `PoolManager` whose events are watched. |
 | `ETHERS_V4_STATE_VIEW_ADDRESS` | `0x7fFE42C4a5DEeA5b0feC41C94C136Cf115597227` | Uniswap V4 `StateView` lens for reads. It must read the `PoolManager` above, or the app stops at startup |
 | `ETHERS_V4_POOL_FEE` | `500` | V4 `PoolKey.fee` (hundredths of a bip). A dynamic fee (`0x800000`) stops the app at startup |
 | `ETHERS_V4_POOL_TICK_SPACING` | `10` | V4 `PoolKey.tickSpacing` |
@@ -352,84 +352,19 @@ product is configured.
 | `pnpm check` | lint, then unit tests, then build. Stops at the first failure |
 | `pnpm start:dev` | run in watch mode |
 | `pnpm lint` | ESLint with `--fix` |
-| `npx tsc --noEmit -p tsconfig.json` | typecheck `src/` **and** `test/` (`nest build` only checks `src/`) |
+| `npx tsc --noEmit -p tsconfig.json` | typecheck `src/`, including specs (`nest build` skips `*.spec.ts`) |
 | `pnpm test` | unit tests |
-| `pnpm test:e2e` | e2e tests (Docker must be running) |
 
 ### Tests
 
 - **Unit** (`src/**/*.spec.ts`): the controller and service with the SDKs
   stubbed, using Jest fake timers. They cover DTO mapping, change detection,
   skipped failures, the shared poll, config, and the candle window.
-- **E2E** (`test/*.e2e-spec.ts`): the full `AppModule` against a real HTTP
-  server. A [WireMock](https://wiremock.org) container, started with
-  [`@hellaweb3/wiremock-testcontainers-nodejs`](https://hellalabs.dev/wiremock-testcontainers-nodejs/),
-  stands in for both Coinbase APIs:
-  - Recorded Coinbase responses live in `test/__mocks__/wiremock/`.
-  - Tests add higher-priority stubs at runtime (WireMock scenarios for ordered
-    responses) to simulate price changes, a forming candle, 503s and empty
-    responses.
-  - They verify the app's upstream calls through WireMock's request journal.
-  - They read real `text/event-stream` frames over HTTP.
-
-  WireMock can't serve WebSocket subscriptions, so for the on-chain feed an
-  [anvil](https://getfoundry.sh/anvil/) node, started with
-  [`@hellaweb3/foundryanvil-testcontainers-nodejs`](https://hellalabs.dev/foundryanvil-testcontainers-nodejs/),
-  stands in for the RPC node:
-  - The tests deploy `test/contracts/MockUniswapV2Pair.sol` (the real pair's
-    `token0`/`token1`/`getReserves`/`Sync` surface) with recorded mainnet
-    reserves, and `test/contracts/MockUniswapV3Pool.sol` (the real pool's
-    `slot0`/`liquidity`/`tickBitmap`/`ticks` and `Swap`/`Mint`/`Burn`) with the
-    recorded mainnet price state and initialized ticks. The V3 e2e test checks
-    the $10 buy against mainnet QuoterV2's answer at that block.
-  - For V4, `test/contracts/MockUniswapV4PoolManager.sol` holds pools by
-    `PoolId` and emits the real `Swap`/`ModifyLiquidity`/`ProtocolFeeUpdated`
-    signatures, and `MockUniswapV4StateView.sol` reads it with the real lens's
-    signatures. The default pool is initialized at the recorded mainnet state;
-    the V4 e2e test also swaps another pool in the same `PoolManager` to check
-    that the `PoolId` filter keeps its logs out, and checks the $10 buy against
-    mainnet V4Quoter.
-  - Each `setReserves` transaction mines a real `Sync` log to the app's
-    `eth_subscribe`.
-  - A local TCP proxy (`test/support/tcp-proxy.ts`) cuts the WebSocket to test
-    reconnects.
-  - Every spec that boots `AppModule` starts anvil too.
-  - The compiled artifacts are committed. After changing a contract, run
-    `./scripts/ethers/build-mock-pair.sh` (needs Foundry).
-
-  **Chaos tests** (`test/ethers-chaos.e2e-spec.ts`) put fault-injecting
-  proxies in front of anvil, all on one Docker network, following
-  [On-chain chaos engineering with WireMock and anvil](https://hellalabs.dev/on-chain-chaos-engineering-ethereum-wiremock-anvil/):
-
-  ```text
-                  ┌──HTTP reads──▶ WireMock /rpc ──proxy──┐
-    app (Nest) ───┤                                       ├──▶ anvil:8545
-                  └──WebSocket───▶ Toxiproxy :8666 ──tcp──┘
-  ```
-
-  WireMock proxies HTTP only, so the app's reads go through it
-  (`ETHERS_HTTP_RPC_URL`) and Toxiproxy carries the WebSocket. Every response
-  is real anvil data until a test injects a fault for one JSON-RPC method or
-  contract function (matched by its `eth_call` selector), or a toxic on the
-  live socket:
-
-  | Fault | Injected by | Expected behavior |
-  | --- | --- | --- |
-  | HTTP 503 on `eth_gasPrice` | WireMock `status: 503` | the update is pushed with the last known gas price; one attempt, no retry |
-  | Connection reset mid-response on the `getReserves` snapshot | WireMock `CONNECTION_RESET_BY_PEER`, `MALFORMED_RESPONSE_CHUNK` (once) | the stream retries with backoff and recovers |
-  | Empty response / truncated JSON on V3 tick reads after a `Mint` | WireMock `EMPTY_RESPONSE`, a cut-off JSON body | that update is skipped; the stream keeps going |
-  | 1.5 s latency on `eth_blockNumber` | WireMock `fixedDelayMilliseconds` on the proxied response | pushed `Sync`s aren't held up; the late snapshot can't roll the price back |
-  | 429 that clears after one retry on `getReserves` | WireMock scenario (`Started` → `recovered`) | ethers retries it; one snapshot, no stream-level retry |
-  | WebSocket cut mid-frame / reset while a `Sync` is in flight | Toxiproxy `limit_data`, `reset_peer` | the SDK reconnects; a fresh snapshot fills the gap |
-  | 1.5 s latency on the WebSocket | Toxiproxy `latency` | events arrive late, in order, with no reconnect |
-
-  [`failure-state.md`](./failure-state.md) records the bugs the e2e suite found
-  and how they were fixed.
 
 ### CI
 
 `.github/workflows/ci.yml` runs install (`--frozen-lockfile`), lint, unit
-tests, e2e tests and build on every push and pull request. The pnpm version
+tests and build on every push and pull request. The pnpm version
 comes from `packageManager` in `package.json`. To upgrade pnpm, bump that field,
 run `pnpm install`, and commit the lockfile in the same commit.
 
@@ -454,20 +389,7 @@ client/
   src/sse/ethers/                   on-chain V2, V3 and V4 pages and their scripts
   util/utils.js                     per-feed link builders
 scripts/coinbase/                   curl SSE clients
-scripts/ethers/                     curl SSE clients, mock pair/pool build script
-test/
-  coinbase.e2e-spec.ts              price feed e2e
-  coinbase-candles.e2e-spec.ts      candle feed e2e
-  ethers.e2e-spec.ts                on-chain V2 spot price e2e (anvil)
-  ethers-v3.e2e-spec.ts             on-chain V3 price, range and quotes e2e (anvil)
-  ethers-v4.e2e-spec.ts             on-chain V4 price, fees, range and quotes e2e (anvil, mock PoolManager + StateView)
-  ethers-chaos.e2e-spec.ts          RPC fault injection: WireMock (HTTP) + Toxiproxy (WebSocket) in front of anvil
-  support/                          WireMock + stub helpers, anvil + mock pair helpers, TCP proxy, SSE frame reader,
-                                    rpc-faults.ts (WireMock JSON-RPC faults), ws-faults.ts (Toxiproxy toxics)
-  contracts/                        MockUniswapV2Pair.sol, MockUniswapV3Pool.sol,
-                                    MockUniswapV4PoolManager.sol, MockUniswapV4StateView.sol
-  artifacts/                        their compiled ABI + bytecode
-  __mocks__/wiremock/               recorded Coinbase responses
+scripts/ethers/                     curl SSE clients
 ```
 
 ## License
