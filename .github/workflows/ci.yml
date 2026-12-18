@@ -28,7 +28,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Lint
-        run: pnpm exec eslint "{src,apps,libs}/**/*.ts"
+        run: pnpm exec eslint "{src,apps,libs,local}/**/*.ts"
 
       - name: Test
         run: pnpm exec jest --runInBand
